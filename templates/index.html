@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} | AWS EC2, DynamoDB &amp; IAM</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy-900: #0a2540;
+      --navy-800: #103258;
+      --blue-600: #1d4ed8;
+      --blue-500: #2563eb;
+      --slate-50: #f4f7fb;
+      --slate-200: #e2e8f0;
+      --sidebar-width: 264px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--slate-50);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: linear-gradient(180deg, var(--navy-900) 0%, #0f2f54 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 1040;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-brand {
+      padding: 1.25rem 1.25rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .sidebar-nav {
+      padding: 1rem 0.75rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-section-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.5);
+      padding: 0.5rem 0.75rem 0.25rem;
+    }
+
+    .sidebar-link {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.8);
+      padding: 0.68rem 0.9rem;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-align: left;
+      margin-bottom: 0.25rem;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .sidebar-link:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .sidebar-link.active {
+      background: var(--blue-500);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .sidebar-footer {
+      padding: 1rem 1.15rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.8rem;
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    /* Main Workspace */
+    .main-wrapper {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--slate-200);
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+    }
+
+    .page-content {
+      padding: 1.5rem;
+      flex: 1;
+    }
+
+    /* Cards & KPIs */
+    .bank-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 1.1rem 1.2rem;
+      height: 100%;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 0.25rem;
+    }
+
+    .kpi-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    .btn-bank-primary {
+      background-color: var(--blue-600);
+      border-color: var(--blue-600);
+      color: #ffffff;
+    }
+
+    .btn-bank-primary:hover {
+      background-color: #1e40af;
+      border-color: #1e40af;
+      color: #ffffff;
+    }
+
+    .table-banking thead th {
+      background-color: #f8fafc;
+      color: #475569;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      border-bottom: 1px solid var(--slate-200);
+      white-space: nowrap;
+    }
+
+    .table-banking td {
+      vertical-align: middle;
+      font-size: 0.89rem;
+    }
+
+    .badge-deposit {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-withdrawal {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+
+    .badge-account-type {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .demo-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      font-size: 0.83rem;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 1035;
+    }
+
+    @media (max-width: 991.98px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-backdrop.open {
+        display: block;
+      }
+      .main-wrapper {
+        margin-left: 0;
+      }
+      .page-content {
+        padding: 1rem;
+      }
+    }
+
+    @media print {
+      .sidebar,
+      .topbar,
+      .no-print {
+        display: none !important;
+      }
+      .main-wrapper {
+        margin-left: 0 !important;
+      }
+      body {
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="bi bi-bank2"></i></div>
+        <div>
+          <div class="fw-bold lh-sm">{{ app_name }}</div>
+          <small class="text-white-50" style="font-size: 0.72rem;">EC2 · DynamoDB · IAM</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">Overview</div>
+        <button type="button" class="sidebar-link active" data-section="dashboard">
+          <i class="bi bi-speedometer2"></i><span>Banking Dashboard</span>
+        </button>
+
+        <div class="nav-section-title mt-2">Management</div>
+        <button type="button" class="sidebar-link" data-section="customers">
+          <i class="bi bi-people"></i><span>Demo Customers</span>
+        </button>
+        <button type="button" class="sidebar-link" data-section="transactions">
+          <i class="bi bi-arrow-left-right"></i><span>Transactions</span>
+        </button>
+
+        <div class="nav-section-title mt-2">Intelligence</div>
+        <button type="button" class="sidebar-link" data-section="analytics">
+          <i class="bi bi-bar-chart-line"></i><span>Analytics &amp; Charts</span>
+        </button>
+        <button type="button" class="sidebar-link" data-section="reports">
+          <i class="bi bi-file-earmark-spreadsheet"></i><span>Financial Reports</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-white-50">AWS Storage</span>
+          <span class="badge bg-info text-dark" id="sidebarStorageBadge">Checking...</span>
+        </div>
+        <div class="text-white-50" style="font-size: 0.74rem;" id="sidebarRegionText">Region: --</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" id="mobileMenuBtn" aria-label="Toggle Menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h5 class="mb-0 fw-bold" id="pageTitle">Executive Banking Dashboard</h5>
+            <small class="text-muted d-none d-sm-inline" id="pageSubtitle">
+              Real-time banking analytics powered by Python Flask, Boto3, AWS DynamoDB &amp; EC2 IAM Roles
+            </small>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 no-print">
+          <span class="badge bg-light text-dark border d-none d-md-inline-flex align-items-center gap-1 py-2 px-3" id="topbarIamBadge">
+            <i class="bi bi-shield-lock-fill text-success"></i> IAM Role Auth
+          </span>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="globalRefreshBtn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="demo-banner mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
+          <div>
+            <i class="bi bi-info-circle-fill me-1"></i>
+            <strong>Demo Environment Notice:</strong> All customer records and transactions are synthetic sample data for educational use. No real banking data or payment processing is performed.
+          </div>
+          <span class="small fw-semibold" id="awsStatusBannerText">Checking AWS connection...</span>
+        </div>
+
+        <!-- ==================== 1. DASHBOARD SECTION ==================== -->
+        <section id="section-dashboard" class="app-section">
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="kpi-label">Total Customers</div>
+                    <div class="kpi-value" id="kpiTotalCustomers">--</div>
+                    <small class="text-muted" id="kpiActiveCustomers">-- active</small>
+                  </div>
+                  <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="kpi-label">Total Transactions</div>
+                    <div class="kpi-value" id="kpiTotalTransactions">--</div>
+                    <small class="text-muted" id="kpiTotalTxVolume">Volume: --</small>
+                  </div>
+                  <div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-receipt"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="kpi-label">Total Deposits</div>
+                    <div class="kpi-value text-success" id="kpiTotalDeposits">--</div>
+                    <small class="text-muted" id="kpiDepositCount">0 deposits</small>
+                  </div>
+                  <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-arrow-down-left-circle-fill"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="kpi-label">Total Withdrawals</div>
+                    <div class="kpi-value text-danger" id="kpiTotalWithdrawals">--</div>
+                    <small class="text-muted" id="kpiWithdrawalCount">0 withdrawals</small>
+                  </div>
+                  <div class="kpi-icon bg-danger-subtle text-danger"><i class="bi bi-arrow-up-right-circle-fill"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-12 col-xl">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="kpi-label">Portfolio Balance</div>
+                    <div class="kpi-value text-primary" id="kpiTotalBalance">--</div>
+                    <small class="text-muted" id="kpiNetCashFlow">Net flow: --</small>
+                  </div>
+                  <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-wallet2"></i></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-8">
+              <div class="bank-card p-3 p-md-4 h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                  <div>
+                    <h6 class="fw-bold mb-0">Monthly Transaction Analytics (6-Month Cash Flow)</h6>
+                    <small class="text-muted">Deposits (Income) vs. Withdrawals (Expenditure)</small>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-outline-primary nav-jump-btn" data-target="analytics">
+                    <i class="bi bi-bar-chart-line me-1"></i>Detailed Analytics
+                  </button>
+                </div>
+                <div class="chart-box">
+                  <canvas id="dashboardOverviewChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+              <div class="bank-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between gap-3">
+                <div>
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">AWS Cloud &amp; IAM Status</h6>
+                    <span class="badge bg-primary-subtle text-primary">Architecture</span>
+                  </div>
+                  <ul class="list-group list-group-flush small mb-3">
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                      <span class="text-muted">Storage Engine</span>
+                      <span class="fw-semibold text-uppercase" id="awsBackendName">--</span>
+                    </li>
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                      <span class="text-muted">AWS Region</span>
+                      <span class="fw-semibold" id="awsRegionName">--</span>
+                    </li>
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                      <span class="text-muted">Customers Table</span>
+                      <span class="badge bg-light text-dark border" id="awsCustTable">--</span>
+                    </li>
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                      <span class="text-muted">Transactions Table</span>
+                      <span class="badge bg-light text-dark border" id="awsTxTable">--</span>
+                    </li>
+                  </ul>
+
+                  <div class="p-2 rounded bg-light border small mb-2">
+                    <div class="fw-semibold text-dark mb-1" id="dashMonthlyLabel">Monthly Financial Report</div>
+                    <div class="d-flex justify-content-between">
+                      <span class="text-muted">Income (Deposits):</span>
+                      <span class="text-success fw-semibold" id="dashMonthlyIncome">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                      <span class="text-muted">Expenditure:</span>
+                      <span class="text-danger fw-semibold" id="dashMonthlyExpense">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between border-top mt-1 pt-1">
+                      <span class="text-muted">Net Monthly Flow:</span>
+                      <span class="fw-bold" id="dashMonthlyNet">$0.00</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                  <button type="button" class="btn btn-bank-primary btn-sm nav-jump-btn" data-target="transactions">
+                    <i class="bi bi-plus-circle me-1"></i>New Deposit / Withdrawal
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="seedDemoDataBtn">
+                    <i class="bi bi-database-fill-up me-1"></i>Reset &amp; Seed Sample Data
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bank-card">
+            <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <h6 class="fw-bold mb-0">Recent Transactions</h6>
+                <small class="text-muted">Latest 8 demo banking activities</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary nav-jump-btn" data-target="transactions">
+                Manage All Transactions <i class="bi bi-arrow-right ms-1"></i>
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover table-banking mb-0">
+                <thead>
+                  <tr>
+                    <th>Tx ID</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Account</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-end">Balance After</th>
+                  </tr>
+                </thead>
+                <tbody id="recentTransactionsBody">
+                  <tr><td colspan="8" class="text-center py-4 text-muted">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. CUSTOMERS SECTION ==================== -->
+        <section id="section-customers" class="app-section d-none">
+          <div class="bank-card p-3 mb-3">
+            <div class="row g-2 align-items-center">
+              <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                  <input type="text" id="custSearchInput" class="form-control" placeholder="Search ID, name, email, account..." />
+                </div>
+              </div>
+              <div class="col-6 col-md-2">
+                <select id="custTypeFilter" class="form-select form-select-sm">
+                  <option value="">All Account Types</option>
+                  {% for at in account_types %}
+                    <option value="{{ at }}">{{ at }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-6 col-md-2">
+                <select id="custStatusFilter" class="form-select form-select-sm">
+                  <option value="">All Statuses</option>
+                  {% for st in customer_statuses %}
+                    <option value="{{ st }}">{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12 col-md-4 text-md-end">
+                <button type="button" class="btn btn-bank-primary btn-sm" id="addCustomerBtn">
+                  <i class="bi bi-person-plus-fill me-1"></i>Add Demo Customer
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bank-card">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+              <h6 class="fw-bold mb-0">Demo Customer Directory</h6>
+              <span class="badge bg-primary-subtle text-primary" id="customerCountBadge">0 customers</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover table-banking mb-0">
+                <thead>
+                  <tr>
+                    <th>Customer ID</th>
+                    <th>Full Name</th>
+                    <th>Contact</th>
+                    <th>Account</th>
+                    <th class="text-end">Balance</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody">
+                  <tr><td colspan="7" class="text-center py-4 text-muted">Loading customers...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 3. TRANSACTIONS SECTION ==================== -->
+        <section id="section-transactions" class="app-section d-none">
+          <div class="row g-4">
+            <div class="col-12 col-xl-4">
+              <div class="bank-card p-3 p-md-4">
+                <h6 class="fw-bold mb-1"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Add Demo Transaction</h6>
+                <p class="small text-muted mb-3">Record a deposit or withdrawal with live balance validation.</p>
+
+                <form id="createTxForm">
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Transaction Type *</label>
+                    <div class="btn-group w-100" role="group">
+                      <input type="radio" class="btn-check" name="createTxType" id="createTypeDeposit" value="Deposit" checked />
+                      <label class="btn btn-outline-success" for="createTypeDeposit">
+                        <i class="bi bi-arrow-down-left me-1"></i>Deposit
+                      </label>
+                      <input type="radio" class="btn-check" name="createTxType" id="createTypeWithdrawal" value="Withdrawal" />
+                      <label class="btn btn-outline-danger" for="createTypeWithdrawal">
+                        <i class="bi bi-arrow-up-right me-1"></i>Withdrawal
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="createTxCustomer" class="form-label small fw-semibold">Customer Account *</label>
+                    <select id="createTxCustomer" class="form-select" required></select>
+                    <div class="form-text fw-semibold text-primary" id="createTxBalanceHint">Available balance: --</div>
+                  </div>
+
+                  <div class="row g-2 mb-3">
+                    <div class="col-6">
+                      <label for="createTxAmount" class="form-label small fw-semibold">Amount (USD) *</label>
+                      <input type="number" id="createTxAmount" class="form-control" min="0.01" step="0.01" placeholder="0.00" required />
+                    </div>
+                    <div class="col-6">
+                      <label for="createTxDate" class="form-label small fw-semibold">Date *</label>
+                      <input type="date" id="createTxDate" class="form-control" value="{{ today }}" required />
+                    </div>
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="createTxCategory" class="form-label small fw-semibold">Category</label>
+                    <select id="createTxCategory" class="form-select">
+                      {% for cat in transaction_categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="createTxDescription" class="form-label small fw-semibold">Description</label>
+                    <input type="text" id="createTxDescription" class="form-control" maxlength="200" placeholder="e.g., Monthly payroll or AWS billing" />
+                  </div>
+
+                  <button type="submit" class="btn btn-bank-primary w-100">
+                    <i class="bi bi-check2-circle me-1"></i>Record Transaction
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <div class="col-12 col-xl-8">
+              <div class="bank-card p-3 mb-3">
+                <div class="row g-2 align-items-end">
+                  <div class="col-12 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Search</label>
+                    <input type="text" id="txSearchInput" class="form-control form-control-sm" placeholder="Tx ID, customer, note..." />
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Type</label>
+                    <select id="txTypeFilter" class="form-select form-select-sm">
+                      <option value="">All</option>
+                      {% for tt in transaction_types %}
+                        <option value="{{ tt }}">{{ tt }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Customer</label>
+                    <select id="txCustomerFilter" class="form-select form-select-sm">
+                      <option value="">All Customers</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label small fw-semibold mb-1">From</label>
+                    <input type="date" id="txStartDate" class="form-control form-control-sm" />
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label small fw-semibold mb-1">To</label>
+                    <input type="date" id="txEndDate" class="form-control form-control-sm" />
+                  </div>
+                  <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+                    <button type="button" id="txResetBtn" class="btn btn-sm btn-outline-secondary">Reset</button>
+                    <button type="button" id="txFilterBtn" class="btn btn-sm btn-bank-primary">Apply Filters</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bank-card">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                  <h6 class="fw-bold mb-0">Transaction History Ledger</h6>
+                  <span class="badge bg-primary-subtle text-primary" id="txCountBadge">0 records</span>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover table-banking mb-0">
+                    <thead>
+                      <tr>
+                        <th>Tx ID</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Type</th>
+                        <th>Category / Description</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Balance After</th>
+                        <th class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody">
+                      <tr><td colspan="8" class="text-center py-4 text-muted">Loading transactions...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 4. ANALYTICS SECTION ==================== -->
+        <section id="section-analytics" class="app-section d-none">
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Deposit Share</div>
+                <div class="kpi-value text-success" id="anDepositShare">--%</div>
+                <small class="text-muted" id="anAvgDeposit">Avg: --</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Withdrawal Share</div>
+                <div class="kpi-value text-danger" id="anWithdrawalShare">--%</div>
+                <small class="text-muted" id="anAvgWithdrawal">Avg: --</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Total Deposit Count</div>
+                <div class="kpi-value" id="anDepositCount">--</div>
+                <small class="text-muted">Inflow transactions</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Total Withdrawal Count</div>
+                <div class="kpi-value" id="anWithdrawalCount">--</div>
+                <small class="text-muted">Outflow transactions</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-8">
+              <div class="bank-card p-3 p-md-4 h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                  <div>
+                    <h6 class="fw-bold mb-0">Daily, Weekly &amp; Monthly Transaction Analytics</h6>
+                    <small class="text-muted">Switch granularity to inspect short-term and long-term cash flows</small>
+                  </div>
+                  <div class="btn-group btn-group-sm" role="group" id="analyticsPeriodSwitch">
+                    <button type="button" class="btn btn-outline-primary" data-period="daily">Daily (14d)</button>
+                    <button type="button" class="btn btn-outline-primary" data-period="weekly">Weekly (8w)</button>
+                    <button type="button" class="btn btn-primary active" data-period="monthly">Monthly</button>
+                  </div>
+                </div>
+                <div class="chart-box">
+                  <canvas id="periodAnalyticsChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+              <div class="bank-card p-3 p-md-4 h-100">
+                <h6 class="fw-bold mb-1">Income vs. Expenditure Split</h6>
+                <small class="text-muted d-block mb-3">Deposits vs. Withdrawals share</small>
+                <div class="chart-box">
+                  <canvas id="depositWithdrawalDoughnut"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-6">
+              <div class="bank-card p-3 p-md-4 h-100">
+                <h6 class="fw-bold mb-1">Activity by Transaction Category</h6>
+                <small class="text-muted d-block mb-3">Deposits and withdrawals grouped by financial category</small>
+                <div class="chart-box">
+                  <canvas id="categoryAnalyticsChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+              <div class="bank-card p-3 p-md-4 h-100">
+                <h6 class="fw-bold mb-1">Portfolio Balance by Account Type</h6>
+                <small class="text-muted d-block mb-3">Holdings across Savings, Checking, and Business accounts</small>
+                <div class="chart-box">
+                  <canvas id="accountTypeChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bank-card">
+            <div class="p-3 border-bottom">
+              <h6 class="fw-bold mb-0">Top Active Customers by Transaction Volume</h6>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover table-banking mb-0">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Account</th>
+                    <th class="text-center">Txns</th>
+                    <th class="text-end">Deposits</th>
+                    <th class="text-end">Withdrawals</th>
+                    <th class="text-end">Total Volume</th>
+                    <th class="text-end">Current Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="topCustomersBody">
+                  <tr><td colspan="7" class="text-center py-4 text-muted">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 5. REPORTS SECTION ==================== -->
+        <section id="section-reports" class="app-section d-none">
+          <div class="bank-card p-3 p-md-4 mb-4 no-print">
+            <ul class="nav nav-pills mb-3 flex-wrap gap-1" id="reportTypeTabs">
+              <li class="nav-item">
+                <button type="button" class="nav-link active" data-report="monthly">
+                  <i class="bi bi-calendar-month me-1"></i>Monthly Financial Report
+                </button>
+              </li>
+              <li class="nav-item">
+                <button type="button" class="nav-link" data-report="income_expenditure">
+                  <i class="bi bi-cash-coin me-1"></i>Income &amp; Expenditure Report
+                </button>
+              </li>
+              <li class="nav-item">
+                <button type="button" class="nav-link" data-report="daily">
+                  <i class="bi bi-calendar-day me-1"></i>Daily Report
+                </button>
+              </li>
+              <li class="nav-item">
+                <button type="button" class="nav-link" data-report="weekly">
+                  <i class="bi bi-calendar-week me-1"></i>Weekly (7-Day) Report
+                </button>
+              </li>
+            </ul>
+
+            <div class="row g-2 align-items-end">
+              <div class="col-12 col-md-3" id="repMonthBox">
+                <label class="form-label small fw-semibold">Select Month</label>
+                <input type="month" id="repMonthInput" class="form-control form-control-sm" value="{{ current_month }}" />
+              </div>
+
+              <div class="col-12 col-md-3 d-none" id="repDateBox">
+                <label class="form-label small fw-semibold" id="repDateLabel">Select Date</label>
+                <input type="date" id="repDateInput" class="form-control form-control-sm" value="{{ today }}" />
+              </div>
+
+              <div class="col-6 col-md-2 d-none" id="repStartBox">
+                <label class="form-label small fw-semibold">Start Date</label>
+                <input type="date" id="repStartInput" class="form-control form-control-sm" />
+              </div>
+
+              <div class="col-6 col-md-2 d-none" id="repEndBox">
+                <label class="form-label small fw-semibold">End Date</label>
+                <input type="date" id="repEndInput" class="form-control form-control-sm" />
+              </div>
+
+              <div class="col-12 col-md-3">
+                <label class="form-label small fw-semibold">Customer Scope</label>
+                <select id="repCustomerSelect" class="form-select form-select-sm">
+                  <option value="">All Customers</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-md-5 d-flex flex-wrap gap-2">
+                <button type="button" id="generateReportBtn" class="btn btn-sm btn-bank-primary">
+                  <i class="bi bi-play-circle me-1"></i>Generate
+                </button>
+                <button type="button" id="exportCsvBtn" class="btn btn-sm btn-success">
+                  <i class="bi bi-download me-1"></i>Export CSV
+                </button>
+                <button type="button" id="printReportBtn" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-printer me-1"></i>Print
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Report Period</div>
+                <div class="kpi-value fs-6" id="repPeriodLabel">--</div>
+                <small class="text-muted" id="repTxCount">0 transactions</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Total Income (Deposits)</div>
+                <div class="kpi-value text-success" id="repIncome">$0.00</div>
+                <small class="text-muted" id="repIncomeCount">0 deposits</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Total Expenditure (Withdrawals)</div>
+                <div class="kpi-value text-danger" id="repExpenditure">$0.00</div>
+                <small class="text-muted" id="repExpenditureCount">0 withdrawals</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Net Surplus / Deficit</div>
+                <div class="kpi-value" id="repNetFlow">$0.00</div>
+                <small class="text-muted" id="repRetentionRate">Retention: 0%</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="bank-card">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+              <h6 class="fw-bold mb-0" id="reportTableTitle">Financial Report Output</h6>
+              <span class="badge bg-primary-subtle text-primary" id="reportRowBadge">0 rows</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover table-banking mb-0">
+                <thead id="reportTableHead"></thead>
+                <tbody id="reportTableBody">
+                  <tr><td class="text-center py-4 text-muted">Generating report...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Add / Edit Customer Modal -->
+  <div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="customerForm">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="customerModalTitle">Add Demo Customer</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editCustomerId" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Full Name *</label>
+              <input type="text" id="custFullName" class="form-control" required minlength="2" maxlength="100" />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Email *</label>
+                <input type="email" id="custEmail" class="form-control" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Phone *</label>
+                <input type="text" id="custPhone" class="form-control" placeholder="+1-555-0199" required />
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Account Type</label>
+                <select id="custAccountType" class="form-select">
+                  {% for at in account_types %}
+                    <option value="{{ at }}">{{ at }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Status</label>
+                <select id="custStatus" class="form-select">
+                  {% for st in customer_statuses %}
+                    <option value="{{ st }}">{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="mb-2" id="custOpeningBalanceGroup">
+              <label class="form-label small fw-semibold">Opening Balance (USD)</label>
+              <input type="number" id="custOpeningBalance" class="form-control" min="0" step="0.01" value="1000.00" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-bank-primary">Save Customer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Details Modal -->
+  <div class="modal fade" id="customerDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold" id="detailCustName">Customer Profile</h5>
+            <small class="text-muted" id="detailCustMeta"></small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="detailCustBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Transaction Modal -->
+  <div class="modal fade" id="editTxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="editTxForm">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="editTxModalTitle">Update Transaction</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editTxId" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Customer Account *</label>
+              <select id="editTxCustomer" class="form-select" required></select>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Transaction Type *</label>
+                <select id="editTxType" class="form-select" required>
+                  {% for tt in transaction_types %}
+                    <option value="{{ tt }}">{{ tt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Amount (USD) *</label>
+                <input type="number" id="editTxAmount" class="form-control" min="0.01" step="0.01" required />
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Date *</label>
+                <input type="date" id="editTxDate" class="form-control" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Category</label>
+                <select id="editTxCategory" class="form-select">
+                  {% for cat in transaction_categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Description</label>
+              <input type="text" id="editTxDescription" class="form-control" maxlength="200" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-bank-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    /* =====================================================================
+       CloudBank Analytics Frontend Controller (Single-File Embedded JS)
+       ===================================================================== */
+    const state = {
+      activeSection: "dashboard",
+      activeAnalyticsPeriod: "monthly",
+      activeReportType: "monthly",
+      customersCache: [],
+      transactionsCache: [],
+      analyticsData: null,
+      charts: {},
+    };
+
+    let customerModal = null;
+    let customerDetailModal = null;
+    let editTxModal = null;
+
+    // ---------- Shared Helpers ----------
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return "";
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatCurrency(val) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(Number(val || 0));
+    }
+
+    function txBadge(type) {
+      if (type === "Deposit") {
+        return `<span class="badge badge-deposit"><i class="bi bi-arrow-down-left me-1"></i>Deposit</span>`;
+      }
+      return `<span class="badge badge-withdrawal"><i class="bi bi-arrow-up-right me-1"></i>Withdrawal</span>`;
+    }
+
+    function showToast(message, variant = "primary") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast align-items-center text-bg-${variant} border-0`;
+      el.setAttribute("role", "alert");
+      el.innerHTML = `
+        <div class="d-flex">
+          <div class="toast-body">${escapeHtml(message)}</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>`;
+      container.appendChild(el);
+      const toast = new bootstrap.Toast(el, { delay: 3500 });
+      toast.show();
+      el.addEventListener("hidden.bs.toast", () => el.remove());
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function renderOrReplaceChart(key, canvasId, config) {
+      if (state.charts[key]) {
+        state.charts[key].destroy();
+      }
+      const ctx = document.getElementById(canvasId);
+      if (ctx) {
+        state.charts[key] = new Chart(ctx, config);
+      }
+    }
+
+    // ---------- Navigation ----------
+    const SECTION_META = {
+      dashboard: ["Executive Banking Dashboard", "Total customers, deposits, withdrawals, recent activity & AWS status"],
+      customers: ["Demo Customer Management", "Create, view, update, and delete synthetic customer accounts"],
+      transactions: ["Transaction Management & Ledger", "Add, search, filter, update, and delete demo transactions"],
+      analytics: ["Interactive Banking Analytics", "Daily, weekly, and monthly financial trend visualizations"],
+      reports: ["Financial Reports & CSV Export", "Monthly, daily, weekly, and income vs. expenditure reports"],
+    };
+
+    function switchSection(sectionName) {
+      state.activeSection = sectionName;
+      document.querySelectorAll(".app-section").forEach((sec) => {
+        sec.classList.toggle("d-none", sec.id !== `section-${sectionName}`);
+      });
+      document.querySelectorAll(".sidebar-link").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === sectionName);
+      });
+      const [title, sub] = SECTION_META[sectionName] || SECTION_META.dashboard;
+      document.getElementById("pageTitle").textContent = title;
+      document.getElementById("pageSubtitle").textContent = sub;
+
+      // Close mobile sidebar if open
+      document.getElementById("appSidebar").classList.remove("open");
+      document.getElementById("sidebarBackdrop").classList.remove("open");
+
+      if (sectionName === "dashboard") loadDashboard();
+      if (sectionName === "customers") loadCustomers();
+      if (sectionName === "transactions") loadTransactionsSection();
+      if (sectionName === "analytics") loadAnalytics();
+      if (sectionName === "reports") generateReport();
+    }
+
+    // ---------- Health & Shared Customer Dropdowns ----------
+    async function loadHealth() {
+      try {
+        const h = await apiFetch("/api/health");
+        const isDynamo = h.storage_mode === "dynamodb";
+        const badge = document.getElementById("sidebarStorageBadge");
+        badge.textContent = isDynamo ? "DynamoDB" : "Demo Memory";
+        badge.className = isDynamo ? "badge bg-success text-white" : "badge bg-info text-dark";
+        document.getElementById("sidebarRegionText").textContent = `Region: ${h.aws_region}`;
+        document.getElementById("awsStatusBannerText").textContent = h.status_message;
+        document.getElementById("awsBackendName").textContent = h.storage_mode;
+        document.getElementById("awsRegionName").textContent = h.aws_region;
+        document.getElementById("awsCustTable").textContent = h.tables.customers;
+        document.getElementById("awsTxTable").textContent = h.tables.transactions;
+        document.getElementById("topbarIamBadge").innerHTML = isDynamo
+          ? `<i class="bi bi-shield-check text-success"></i> EC2 IAM Role Active`
+          : `<i class="bi bi-hdd-stack text-primary"></i> Local Demo Mode`;
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    async function refreshCustomerSelects() {
+      const data = await apiFetch("/api/customers");
+      state.customersCache = data.customers || [];
+
+      const activeCustomers = state.customersCache.filter((c) => c.status === "Active");
+      const activeOptions = activeCustomers.length
+        ? activeCustomers
+            .map(
+              (c) =>
+                `<option value="${escapeHtml(c.customer_id)}">${escapeHtml(c.customer_id)} · ${escapeHtml(
+                  c.full_name
+                )} (${escapeHtml(c.account_number)})</option>`
+            )
+            .join("")
+        : `<option value="">No active customers available</option>`;
+
+      const allOptions = state.customersCache
+        .map(
+          (c) =>
+            `<option value="${escapeHtml(c.customer_id)}">${escapeHtml(c.customer_id)} · ${escapeHtml(
+              c.full_name
+            )}</option>`
+        )
+        .join("");
+
+      const createSel = document.getElementById("createTxCustomer");
+      const editSel = document.getElementById("editTxCustomer");
+      const filterSel = document.getElementById("txCustomerFilter");
+      const repSel = document.getElementById("repCustomerSelect");
+
+      if (createSel) {
+        const prev = createSel.value;
+        createSel.innerHTML = activeOptions;
+        if (prev && activeCustomers.some((c) => c.customer_id === prev)) createSel.value = prev;
+        updateBalanceHint();
+      }
+      if (editSel) editSel.innerHTML = allOptions;
+      if (filterSel) {
+        const prev = filterSel.value;
+        filterSel.innerHTML = `<option value="">All Customers</option>${allOptions}`;
+        filterSel.value = prev;
+      }
+      if (repSel) {
+        const prev = repSel.value;
+        repSel.innerHTML = `<option value="">All Customers</option>${allOptions}`;
+        repSel.value = prev;
+      }
+    }
+
+    function updateBalanceHint() {
+      const cid = document.getElementById("createTxCustomer")?.value;
+      const hint = document.getElementById("createTxBalanceHint");
+      if (!hint) return;
+      const cust = state.customersCache.find((c) => c.customer_id === cid);
+      hint.textContent = cust
+        ? `Available balance (${cust.account_type}): ${formatCurrency(cust.balance)}`
+        : "Available balance: --";
+    }
+
+    // ---------- 1. Dashboard ----------
+    async function loadDashboard() {
+      try {
+        const [data] = await Promise.all([apiFetch("/api/dashboard"), loadHealth()]);
+        const k = data.kpis;
+        document.getElementById("kpiTotalCustomers").textContent = k.total_customers.toLocaleString();
+        document.getElementById("kpiActiveCustomers").textContent = `${k.active_customers} active accounts`;
+        document.getElementById("kpiTotalTransactions").textContent = k.total_transactions.toLocaleString();
+        document.getElementById("kpiTotalTxVolume").textContent = `Volume: ${formatCurrency(k.total_transaction_amount)}`;
+        document.getElementById("kpiTotalDeposits").textContent = formatCurrency(k.total_deposits);
+        document.getElementById("kpiDepositCount").textContent = `${k.deposit_count} deposits`;
+        document.getElementById("kpiTotalWithdrawals").textContent = formatCurrency(k.total_withdrawals);
+        document.getElementById("kpiWithdrawalCount").textContent = `${k.withdrawal_count} withdrawals`;
+        document.getElementById("kpiTotalBalance").textContent = formatCurrency(k.total_balance);
+        document.getElementById("kpiNetCashFlow").textContent = `Net flow: ${formatCurrency(k.net_cash_flow)}`;
+
+        const m = data.current_month_report;
+        document.getElementById("dashMonthlyLabel").textContent = `Monthly Snapshot (${m.month_label})`;
+        document.getElementById("dashMonthlyIncome").textContent = formatCurrency(m.summary.total_deposits);
+        document.getElementById("dashMonthlyExpense").textContent = formatCurrency(m.summary.total_withdrawals);
+        document.getElementById("dashMonthlyNet").textContent = formatCurrency(m.summary.net_cash_flow);
+
+        renderOrReplaceChart("dashboardOverview", "dashboardOverviewChart", {
+          type: "bar",
+          data: {
+            labels: data.monthly_overview.labels,
+            datasets: [
+              { label: "Deposits (Income)", data: data.monthly_overview.deposits, backgroundColor: "#1d4ed8", borderRadius: 6 },
+              { label: "Withdrawals (Expenditure)", data: data.monthly_overview.withdrawals, backgroundColor: "#93c5fd", borderRadius: 6 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } } },
+          },
+        });
+
+        const tbody = document.getElementById("recentTransactionsBody");
+        const txs = data.recent_transactions || [];
+        tbody.innerHTML = txs.length
+          ? txs
+              .map(
+                (tx) => `
+              <tr>
+                <td class="fw-semibold text-primary">${escapeHtml(tx.transaction_id)}</td>
+                <td>${escapeHtml(tx.transaction_date)}</td>
+                <td><div class="fw-semibold">${escapeHtml(tx.customer_name)}</div><small class="text-muted">${escapeHtml(tx.customer_id)}</small></td>
+                <td><span class="badge bg-light text-dark border">${escapeHtml(tx.account_number)}</span></td>
+                <td>${txBadge(tx.transaction_type)}</td>
+                <td class="text-muted">${escapeHtml(tx.category)}</td>
+                <td class="text-end fw-bold ${tx.transaction_type === "Deposit" ? "text-success" : "text-danger"}">
+                  ${tx.transaction_type === "Deposit" ? "+" : "-"}${formatCurrency(tx.amount)}
+                </td>
+                <td class="text-end fw-semibold">${formatCurrency(tx.balance_after)}</td>
+              </tr>`
+              )
+              .join("")
+          : `<tr><td colspan="8" class="text-center py-4 text-muted">No recent transactions.</td></tr>`;
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    // ---------- 2. Customers ----------
+    async function loadCustomers() {
+      const params = new URLSearchParams();
+      const s = document.getElementById("custSearchInput")?.value.trim();
+      const at = document.getElementById("custTypeFilter")?.value;
+      const st = document.getElementById("custStatusFilter")?.value;
+      if (s) params.set("search", s);
+      if (at) params.set("account_type", at);
+      if (st) params.set("status", st);
+
+      try {
+        const data = await apiFetch(`/api/customers?${params.toString()}`);
+        const customers = data.customers || [];
+        document.getElementById("customerCountBadge").textContent = `${customers.length} customers`;
+
+        const tbody = document.getElementById("customersTableBody");
+        if (!customers.length) {
+          tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">No matching customers found.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = customers
+          .map(
+            (c) => `
+          <tr>
+            <td class="fw-semibold text-primary">${escapeHtml(c.customer_id)}</td>
+            <td><div class="fw-semibold">${escapeHtml(c.full_name)}</div><small class="text-muted">Joined ${escapeHtml(c.joined_date)}</small></td>
+            <td><div>${escapeHtml(c.email)}</div><small class="text-muted">${escapeHtml(c.phone)}</small></td>
+            <td>
+              <span class="badge bg-light text-dark border">${escapeHtml(c.account_number)}</span>
+              <span class="badge badge-account-type ms-1">${escapeHtml(c.account_type)}</span>
+            </td>
+            <td class="text-end fw-bold">${formatCurrency(c.balance)}</td>
+            <td><span class="badge ${c.status === "Active" ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary"}">${escapeHtml(c.status)}</span></td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary me-1 cust-view-btn" data-id="${escapeHtml(c.customer_id)}" title="View Profile"><i class="bi bi-eye"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-secondary me-1 cust-edit-btn" data-id="${escapeHtml(c.customer_id)}" title="Edit Customer"><i class="bi bi-pencil"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-danger cust-del-btn" data-id="${escapeHtml(c.customer_id)}" data-name="${escapeHtml(c.full_name)}" title="Delete Customer"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`
+          )
+          .join("");
+
+        tbody.querySelectorAll(".cust-view-btn").forEach((b) => b.addEventListener("click", () => viewCustomer(b.dataset.id)));
+        tbody.querySelectorAll(".cust-edit-btn").forEach((b) => b.addEventListener("click", () => openEditCustomer(b.dataset.id)));
+        tbody.querySelectorAll(".cust-del-btn").forEach((b) => b.addEventListener("click", () => deleteCustomer(b.dataset.id, b.dataset.name)));
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    async function viewCustomer(customerId) {
+      try {
+        const data = await apiFetch(`/api/customers/${encodeURIComponent(customerId)}`);
+        const c = data.customer;
+        const txs = data.transactions || [];
+        document.getElementById("detailCustName").textContent = `${c.full_name} (${c.customer_id})`;
+        document.getElementById("detailCustMeta").textContent = `${c.account_number} · ${c.account_type} · Status: ${c.status}`;
+
+        const txRows = txs.length
+          ? txs
+              .map(
+                (t) => `
+              <tr>
+                <td class="fw-semibold">${escapeHtml(t.transaction_id)}</td>
+                <td>${escapeHtml(t.transaction_date)}</td>
+                <td>${txBadge(t.transaction_type)}</td>
+                <td>${escapeHtml(t.category)}</td>
+                <td class="text-muted">${escapeHtml(t.description)}</td>
+                <td class="text-end fw-semibold">${formatCurrency(t.amount)}</td>
+              </tr>`
+              )
+              .join("")
+          : `<tr><td colspan="6" class="text-center py-3 text-muted">No transactions recorded yet.</td></tr>`;
+
+        document.getElementById("detailCustBody").innerHTML = `
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <div class="p-3 bg-light border rounded h-100 small">
+                <div class="text-muted fw-semibold mb-1">Contact Information</div>
+                <div><i class="bi bi-envelope me-2 text-primary"></i>${escapeHtml(c.email)}</div>
+                <div><i class="bi bi-telephone me-2 text-primary"></i>${escapeHtml(c.phone)}</div>
+                <div><i class="bi bi-calendar3 me-2 text-primary"></i>Joined ${escapeHtml(c.joined_date)}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 bg-light border rounded h-100">
+                <div class="small text-muted fw-semibold">Current Account Balance</div>
+                <div class="fs-3 fw-bold text-success mt-1">${formatCurrency(c.balance)}</div>
+                <small class="text-muted">${escapeHtml(c.account_type)} Account (${escapeHtml(c.account_number)})</small>
+              </div>
+            </div>
+          </div>
+          <h6 class="fw-bold mb-2">Customer Transaction History</h6>
+          <div class="table-responsive border rounded">
+            <table class="table table-sm table-banking mb-0">
+              <thead><tr><th>Tx ID</th><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th class="text-end">Amount</th></tr></thead>
+              <tbody>${txRows}</tbody>
+            </table>
+          </div>`;
+        customerDetailModal.show();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    function openAddCustomer() {
+      document.getElementById("customerForm").reset();
+      document.getElementById("editCustomerId").value = "";
+      document.getElementById("customerModalTitle").textContent = "Add Demo Customer";
+      document.getElementById("custOpeningBalanceGroup").classList.remove("d-none");
+      customerModal.show();
+    }
+
+    async function openEditCustomer(customerId) {
+      try {
+        const data = await apiFetch(`/api/customers/${encodeURIComponent(customerId)}`);
+        const c = data.customer;
+        document.getElementById("editCustomerId").value = c.customer_id;
+        document.getElementById("custFullName").value = c.full_name;
+        document.getElementById("custEmail").value = c.email;
+        document.getElementById("custPhone").value = c.phone;
+        document.getElementById("custAccountType").value = c.account_type;
+        document.getElementById("custStatus").value = c.status;
+        document.getElementById("customerModalTitle").textContent = `Edit Customer (${c.customer_id})`;
+        document.getElementById("custOpeningBalanceGroup").classList.add("d-none");
+        customerModal.show();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    async function deleteCustomer(customerId, name) {
+      if (!confirm(`Delete demo customer "${name}" (${customerId}) and all their linked transactions?`)) return;
+      try {
+        const res = await apiFetch(`/api/customers/${encodeURIComponent(customerId)}`, { method: "DELETE" });
+        showToast(res.message, "success");
+        await Promise.all([loadCustomers(), refreshCustomerSelects()]);
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    // ---------- 3. Transactions (Add, View, Update, Delete) ----------
+    async function loadTransactionsSection() {
+      await refreshCustomerSelects();
+      await loadTransactions();
+    }
+
+    async function loadTransactions() {
+      const params = new URLSearchParams();
+      const s = document.getElementById("txSearchInput")?.value.trim();
+      const t = document.getElementById("txTypeFilter")?.value;
+      const cid = document.getElementById("txCustomerFilter")?.value;
+      const start = document.getElementById("txStartDate")?.value;
+      const end = document.getElementById("txEndDate")?.value;
+
+      if (s) params.set("search", s);
+      if (t) params.set("type", t);
+      if (cid) params.set("customer_id", cid);
+      if (start) params.set("start_date", start);
+      if (end) params.set("end_date", end);
+
+      try {
+        const data = await apiFetch(`/api/transactions?${params.toString()}`);
+        const txs = data.transactions || [];
+        state.transactionsCache = txs;
+        document.getElementById("txCountBadge").textContent = `${txs.length} records`;
+
+        const tbody = document.getElementById("transactionsTableBody");
+        if (!txs.length) {
+          tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted">No matching transactions found.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = txs
+          .map(
+            (tx) => `
+          <tr>
+            <td class="fw-semibold text-primary">${escapeHtml(tx.transaction_id)}</td>
+            <td>${escapeHtml(tx.transaction_date)}</td>
+            <td>
+              <div class="fw-semibold">${escapeHtml(tx.customer_name)}</div>
+              <small class="text-muted">${escapeHtml(tx.account_number)}</small>
+            </td>
+            <td>${txBadge(tx.transaction_type)}</td>
+            <td>
+              <div class="fw-semibold small">${escapeHtml(tx.category)}</div>
+              <small class="text-muted">${escapeHtml(tx.description)}</small>
+            </td>
+            <td class="text-end fw-bold ${tx.transaction_type === "Deposit" ? "text-success" : "text-danger"}">
+              ${tx.transaction_type === "Deposit" ? "+" : "-"}${formatCurrency(tx.amount)}
+            </td>
+            <td class="text-end fw-semibold">${formatCurrency(tx.balance_after)}</td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary me-1 tx-edit-btn" data-id="${escapeHtml(tx.transaction_id)}" title="Edit Transaction"><i class="bi bi-pencil"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-danger tx-del-btn" data-id="${escapeHtml(tx.transaction_id)}" title="Delete Transaction"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`
+          )
+          .join("");
+
+        tbody.querySelectorAll(".tx-edit-btn").forEach((b) => b.addEventListener("click", () => openEditTx(b.dataset.id)));
+        tbody.querySelectorAll(".tx-del-btn").forEach((b) => b.addEventListener("click", () => deleteTx(b.dataset.id)));
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    function openEditTx(txId) {
+      const tx = state.transactionsCache.find((t) => t.transaction_id === txId);
+      if (!tx) return;
+      document.getElementById("editTxId").value = tx.transaction_id;
+      document.getElementById("editTxModalTitle").textContent = `Update Transaction (${tx.transaction_id})`;
+      document.getElementById("editTxCustomer").value = tx.customer_id;
+      document.getElementById("editTxType").value = tx.transaction_type;
+      document.getElementById("editTxAmount").value = tx.amount;
+      document.getElementById("editTxDate").value = tx.transaction_date;
+      document.getElementById("editTxCategory").value = tx.category || "Other";
+      document.getElementById("editTxDescription").value = tx.description || "";
+      editTxModal.show();
+    }
+
+    async function deleteTx(txId) {
+      if (!confirm(`Delete transaction ${txId} and reverse its impact on the customer balance?`)) return;
+      try {
+        const res = await apiFetch(`/api/transactions/${encodeURIComponent(txId)}`, { method: "DELETE" });
+        showToast(res.message, "success");
+        await Promise.all([refreshCustomerSelects(), loadTransactions()]);
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    // ---------- 4. Analytics & Charts ----------
+    async function loadAnalytics() {
+      try {
+        const data = await apiFetch("/api/analytics");
+        state.analyticsData = data;
+        const cmp = data.deposit_vs_withdrawal;
+
+        document.getElementById("anDepositShare").textContent = `${cmp.deposit_share_pct}%`;
+        document.getElementById("anAvgDeposit").textContent = `Avg: ${formatCurrency(cmp.avg_deposit)}`;
+        document.getElementById("anWithdrawalShare").textContent = `${cmp.withdrawal_share_pct}%`;
+        document.getElementById("anAvgWithdrawal").textContent = `Avg: ${formatCurrency(cmp.avg_withdrawal)}`;
+        document.getElementById("anDepositCount").textContent = cmp.deposit_count.toLocaleString();
+        document.getElementById("anWithdrawalCount").textContent = cmp.withdrawal_count.toLocaleString();
+
+        renderPeriodAnalyticsChart(state.activeAnalyticsPeriod);
+
+        renderOrReplaceChart("doughnut", "depositWithdrawalDoughnut", {
+          type: "doughnut",
+          data: {
+            labels: ["Deposits (Income)", "Withdrawals (Expenditure)"],
+            datasets: [
+              {
+                data: [cmp.total_deposits, cmp.total_withdrawals],
+                backgroundColor: ["#16a34a", "#dc2626"],
+                borderWidth: 2,
+                borderColor: "#ffffff",
+              },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom" } } },
+        });
+
+        renderOrReplaceChart("category", "categoryAnalyticsChart", {
+          type: "bar",
+          data: {
+            labels: data.categories.labels,
+            datasets: [
+              { label: "Deposits", data: data.categories.deposits, backgroundColor: "#1d4ed8", borderRadius: 5 },
+              { label: "Withdrawals", data: data.categories.withdrawals, backgroundColor: "#f87171", borderRadius: 5 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } } },
+          },
+        });
+
+        renderOrReplaceChart("acctType", "accountTypeChart", {
+          type: "bar",
+          data: {
+            labels: data.account_types.labels,
+            datasets: [
+              { label: "Total Balance (USD)", data: data.account_types.balances, backgroundColor: "#0a2540", borderRadius: 6 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } } },
+          },
+        });
+
+        const topBody = document.getElementById("topCustomersBody");
+        const top = data.top_customers || [];
+        topBody.innerHTML = top.length
+          ? top
+              .map(
+                (c) => `
+              <tr>
+                <td><div class="fw-semibold">${escapeHtml(c.full_name)}</div><small class="text-muted">${escapeHtml(c.customer_id)}</small></td>
+                <td><span class="badge bg-light text-dark border">${escapeHtml(c.account_number)}</span> <span class="badge badge-account-type">${escapeHtml(c.account_type)}</span></td>
+                <td class="text-center">${c.tx_count}</td>
+                <td class="text-end text-success fw-semibold">${formatCurrency(c.deposits)}</td>
+                <td class="text-end text-danger fw-semibold">${formatCurrency(c.withdrawals)}</td>
+                <td class="text-end fw-bold">${formatCurrency(c.volume)}</td>
+                <td class="text-end fw-semibold">${formatCurrency(c.balance)}</td>
+              </tr>`
+              )
+              .join("")
+          : `<tr><td colspan="7" class="text-center py-4 text-muted">No customer volume data.</td></tr>`;
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    function renderPeriodAnalyticsChart(period) {
+      if (!state.analyticsData) return;
+      const series = state.analyticsData.periods[period];
+      renderOrReplaceChart("periodTrend", "periodAnalyticsChart", {
+        type: "bar",
+        data: {
+          labels: series.labels,
+          datasets: [
+            { label: "Deposits (USD)", data: series.deposits, backgroundColor: "#1d4ed8", borderRadius: 5, yAxisID: "y" },
+            { label: "Withdrawals (USD)", data: series.withdrawals, backgroundColor: "#ef4444", borderRadius: 5, yAxisID: "y" },
+            {
+              type: "line",
+              label: "Tx Count",
+              data: series.counts,
+              borderColor: "#0ea5e9",
+              backgroundColor: "#0ea5e9",
+              tension: 0.3,
+              yAxisID: "y1",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { type: "linear", position: "left", beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } },
+            y1: { type: "linear", position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 } },
+          },
+        },
+      });
+    }
+
+    // ---------- 5. Financial Reports ----------
+    function updateReportControlVisibility() {
+      const r = state.activeReportType;
+      document.getElementById("repMonthBox").classList.toggle("d-none", r !== "monthly");
+      document.getElementById("repDateBox").classList.toggle("d-none", r !== "daily" && r !== "weekly");
+      document.getElementById("repStartBox").classList.toggle("d-none", r !== "income_expenditure");
+      document.getElementById("repEndBox").classList.toggle("d-none", r !== "income_expenditure");
+      if (r === "weekly") document.getElementById("repDateLabel").textContent = "Week Ending Date";
+      if (r === "daily") document.getElementById("repDateLabel").textContent = "Select Date";
+    }
+
+    function getReportQueryParams() {
+      const params = new URLSearchParams({ type: state.activeReportType });
+      const cid = document.getElementById("repCustomerSelect")?.value;
+      if (cid) params.set("customer_id", cid);
+      if (state.activeReportType === "monthly") {
+        params.set("month", document.getElementById("repMonthInput").value);
+      } else if (state.activeReportType === "daily" || state.activeReportType === "weekly") {
+        params.set("date", document.getElementById("repDateInput").value);
+      } else if (state.activeReportType === "income_expenditure") {
+        const s = document.getElementById("repStartInput").value;
+        const e = document.getElementById("repEndInput").value;
+        if (s) params.set("start_date", s);
+        if (e) params.set("end_date", e);
+      }
+      return params;
+    }
+
+    async function generateReport() {
+      try {
+        await refreshCustomerSelects();
+        const params = getReportQueryParams();
+        const rep = await apiFetch(`/api/reports?${params.toString()}`);
+        const s = rep.summary;
+
+        document.getElementById("repPeriodLabel").textContent = rep.period_label;
+        document.getElementById("repTxCount").textContent = `${s.transaction_count} transactions`;
+        document.getElementById("repIncome").textContent = formatCurrency(s.total_deposits);
+        document.getElementById("repIncomeCount").textContent = `${s.income_count} deposits`;
+        document.getElementById("repExpenditure").textContent = formatCurrency(s.total_withdrawals);
+        document.getElementById("repExpenditureCount").textContent = `${s.expenditure_count} withdrawals`;
+        document.getElementById("repNetFlow").textContent = formatCurrency(s.net_cash_flow);
+        document.getElementById("repNetFlow").className = `kpi-value ${s.net_cash_flow >= 0 ? "text-success" : "text-danger"}`;
+        document.getElementById("repRetentionRate").textContent = `Retention: ${s.retention_rate_pct}%`;
+
+        const thead = document.getElementById("reportTableHead");
+        const tbody = document.getElementById("reportTableBody");
+        const titleEl = document.getElementById("reportTableTitle");
+        const badgeEl = document.getElementById("reportRowBadge");
+
+        if (rep.report_type === "income_expenditure") {
+          const rows = rep.breakdown || [];
+          titleEl.textContent = `Income & Expenditure Report (${rep.period_label})`;
+          badgeEl.textContent = `${rows.length} categories`;
+          thead.innerHTML = `<tr><th>Category</th><th class="text-center">Txns</th><th class="text-end">Income (Deposits)</th><th class="text-end">Expenditure (Withdrawals)</th><th class="text-end">Net Flow</th></tr>`;
+          tbody.innerHTML = rows.length
+            ? rows
+                .map(
+                  (r) => `
+                <tr>
+                  <td class="fw-semibold">${escapeHtml(r.category)}</td>
+                  <td class="text-center">${r.count}</td>
+                  <td class="text-end text-success fw-semibold">${formatCurrency(r.income)}</td>
+                  <td class="text-end text-danger fw-semibold">${formatCurrency(r.expenditure)}</td>
+                  <td class="text-end fw-bold ${r.net >= 0 ? "text-success" : "text-danger"}">${formatCurrency(r.net)}</td>
+                </tr>`
+                )
+                .join("")
+            : `<tr><td colspan="5" class="text-center py-4 text-muted">No transactions in this range.</td></tr>`;
+          return;
+        }
+
+        const rows = rep.rows || [];
+        titleEl.textContent = `${rep.report_type.toUpperCase()} Report (${rep.period_label})`;
+        badgeEl.textContent = `${rows.length} transactions`;
+        thead.innerHTML = `<tr><th>Tx ID</th><th>Date</th><th>Customer</th><th>Account</th><th>Type</th><th>Category</th><th class="text-end">Amount</th><th class="text-end">Balance After</th></tr>`;
+        tbody.innerHTML = rows.length
+          ? rows
+              .map(
+                (tx) => `
+              <tr>
+                <td class="fw-semibold text-primary">${escapeHtml(tx.transaction_id)}</td>
+                <td>${escapeHtml(tx.transaction_date)}</td>
+                <td>${escapeHtml(tx.customer_name)}</td>
+                <td><span class="badge bg-light text-dark border">${escapeHtml(tx.account_number)}</span></td>
+                <td>${txBadge(tx.transaction_type)}</td>
+                <td>${escapeHtml(tx.category)}</td>
+                <td class="text-end fw-bold ${tx.transaction_type === "Deposit" ? "text-success" : "text-danger"}">${formatCurrency(tx.amount)}</td>
+                <td class="text-end">${formatCurrency(tx.balance_after)}</td>
+              </tr>`
+              )
+              .join("")
+          : `<tr><td colspan="8" class="text-center py-4 text-muted">No transactions recorded for this period.</td></tr>`;
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    // ---------- Event Wiring ----------
+    document.addEventListener("DOMContentLoaded", () => {
+      customerModal = new bootstrap.Modal(document.getElementById("customerModal"));
+      customerDetailModal = new bootstrap.Modal(document.getElementById("customerDetailModal"));
+      editTxModal = new bootstrap.Modal(document.getElementById("editTxModal"));
+
+      // Sidebar & mobile menu
+      document.querySelectorAll(".sidebar-link").forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.dataset.section));
+      });
+      document.querySelectorAll(".nav-jump-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.dataset.target));
+      });
+      document.getElementById("mobileMenuBtn")?.addEventListener("click", () => {
+        document.getElementById("appSidebar").classList.toggle("open");
+        document.getElementById("sidebarBackdrop").classList.toggle("open");
+      });
+      document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
+        document.getElementById("appSidebar").classList.remove("open");
+        document.getElementById("sidebarBackdrop").classList.remove("open");
+      });
+
+      document.getElementById("globalRefreshBtn")?.addEventListener("click", () => switchSection(state.activeSection));
+
+      // Seed demo data
+      document.getElementById("seedDemoDataBtn")?.addEventListener("click", async () => {
+        if (!confirm("Restore default synthetic demo customers and transactions?")) return;
+        try {
+          const res = await apiFetch("/api/system/seed", { method: "POST" });
+          showToast(res.message, "success");
+          switchSection(state.activeSection);
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      });
+
+      // Customers search, filter & CRUD
+      let custTimer = null;
+      document.getElementById("custSearchInput")?.addEventListener("input", () => {
+        clearTimeout(custTimer);
+        custTimer = setTimeout(loadCustomers, 220);
+      });
+      document.getElementById("custTypeFilter")?.addEventListener("change", loadCustomers);
+      document.getElementById("custStatusFilter")?.addEventListener("change", loadCustomers);
+      document.getElementById("addCustomerBtn")?.addEventListener("click", openAddCustomer);
+
+      document.getElementById("customerForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("editCustomerId").value.trim();
+        const payload = {
+          full_name: document.getElementById("custFullName").value.trim(),
+          email: document.getElementById("custEmail").value.trim(),
+          phone: document.getElementById("custPhone").value.trim(),
+          account_type: document.getElementById("custAccountType").value,
+          status: document.getElementById("custStatus").value,
+        };
+        if (!editId) payload.balance = document.getElementById("custOpeningBalance").value || 0;
+
+        try {
+          const url = editId ? `/api/customers/${encodeURIComponent(editId)}` : "/api/customers";
+          const method = editId ? "PUT" : "POST";
+          const res = await apiFetch(url, { method, body: JSON.stringify(payload) });
+          showToast(res.message, "success");
+          customerModal.hide();
+          await Promise.all([loadCustomers(), refreshCustomerSelects()]);
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      });
+
+      // Transactions create, update, search & filter
+      document.getElementById("createTxCustomer")?.addEventListener("change", updateBalanceHint);
+      document.getElementById("createTxForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+          customer_id: document.getElementById("createTxCustomer").value,
+          transaction_type: document.querySelector('input[name="createTxType"]:checked')?.value || "Deposit",
+          amount: document.getElementById("createTxAmount").value,
+          transaction_date: document.getElementById("createTxDate").value,
+          category: document.getElementById("createTxCategory").value,
+          description: document.getElementById("createTxDescription").value.trim(),
+        };
+        try {
+          const res = await apiFetch("/api/transactions", { method: "POST", body: JSON.stringify(payload) });
+          showToast(res.message, "success");
+          document.getElementById("createTxAmount").value = "";
+          document.getElementById("createTxDescription").value = "";
+          await loadTransactionsSection();
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      });
+
+      document.getElementById("editTxForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const txId = document.getElementById("editTxId").value;
+        const payload = {
+          customer_id: document.getElementById("editTxCustomer").value,
+          transaction_type: document.getElementById("editTxType").value,
+          amount: document.getElementById("editTxAmount").value,
+          transaction_date: document.getElementById("editTxDate").value,
+          category: document.getElementById("editTxCategory").value,
+          description: document.getElementById("editTxDescription").value.trim(),
+        };
+        try {
+          const res = await apiFetch(`/api/transactions/${encodeURIComponent(txId)}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          showToast(res.message, "success");
+          editTxModal.hide();
+          await loadTransactionsSection();
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      });
+
+      let txTimer = null;
+      document.getElementById("txSearchInput")?.addEventListener("input", () => {
+        clearTimeout(txTimer);
+        txTimer = setTimeout(loadTransactions, 220);
+      });
+      document.getElementById("txFilterBtn")?.addEventListener("click", loadTransactions);
+      document.getElementById("txResetBtn")?.addEventListener("click", () => {
+        document.getElementById("txSearchInput").value = "";
+        document.getElementById("txTypeFilter").value = "";
+        document.getElementById("txCustomerFilter").value = "";
+        document.getElementById("txStartDate").value = "";
+        document.getElementById("txEndDate").value = "";
+        loadTransactions();
+      });
+
+      // Analytics period switcher
+      document.querySelectorAll("#analyticsPeriodSwitch button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#analyticsPeriodSwitch button").forEach((b) => {
+            b.classList.remove("btn-primary", "active");
+            b.classList.add("btn-outline-primary");
+          });
+          btn.classList.remove("btn-outline-primary");
+          btn.classList.add("btn-primary", "active");
+          state.activeAnalyticsPeriod = btn.dataset.period;
+          renderPeriodAnalyticsChart(state.activeAnalyticsPeriod);
+        });
+      });
+
+      // Reports tabs & actions
+      document.querySelectorAll("#reportTypeTabs .nav-link").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll("#reportTypeTabs .nav-link").forEach((el) => el.classList.remove("active"));
+          tab.classList.add("active");
+          state.activeReportType = tab.dataset.report;
+          updateReportControlVisibility();
+          generateReport();
+        });
+      });
+      document.getElementById("generateReportBtn")?.addEventListener("click", generateReport);
+      document.getElementById("exportCsvBtn")?.addEventListener("click", () => {
+        const params = getReportQueryParams();
+        window.location.href = `/api/reports/export?${params.toString()}`;
+        showToast("Downloading CSV financial report...", "success");
+      });
+      document.getElementById("printReportBtn")?.addEventListener("click", () => window.print());
+
+      // Initial Boot
+      switchSection("dashboard");
+    });
+  </script>
+</body>
+</html>
