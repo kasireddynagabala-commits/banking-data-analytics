@@ -492,15 +492,15 @@
                     <div class="fw-semibold text-dark mb-1" id="dashMonthlyLabel">Monthly Financial Report</div>
                     <div class="d-flex justify-content-between">
                       <span class="text-muted">Income (Deposits):</span>
-                      <span class="text-success fw-semibold" id="dashMonthlyIncome">$0.00</span>
+                      <span class="text-success fw-semibold" id="dashMonthlyIncome">₹0.00</span>
                     </div>
                     <div class="d-flex justify-content-between">
                       <span class="text-muted">Expenditure:</span>
-                      <span class="text-danger fw-semibold" id="dashMonthlyExpense">$0.00</span>
+                      <span class="text-danger fw-semibold" id="dashMonthlyExpense">₹0.00</span>
                     </div>
                     <div class="d-flex justify-content-between border-top mt-1 pt-1">
                       <span class="text-muted">Net Monthly Flow:</span>
-                      <span class="fw-bold" id="dashMonthlyNet">$0.00</span>
+                      <span class="fw-bold" id="dashMonthlyNet">₹0.00</span>
                     </div>
                   </div>
                 </div>
@@ -640,7 +640,7 @@
 
                   <div class="row g-2 mb-3">
                     <div class="col-6">
-                      <label for="createTxAmount" class="form-label small fw-semibold">Amount (USD) *</label>
+                      <label for="createTxAmount" class="form-label small fw-semibold">Amount (INR) *</label>
                       <input type="number" id="createTxAmount" class="form-control" min="0.01" step="0.01" placeholder="0.00" required />
                     </div>
                     <div class="col-6">
@@ -926,21 +926,21 @@
             <div class="col-6 col-md-3">
               <div class="kpi-card">
                 <div class="kpi-label">Total Income (Deposits)</div>
-                <div class="kpi-value text-success" id="repIncome">$0.00</div>
+                <div class="kpi-value text-success" id="repIncome">₹0.00</div>
                 <small class="text-muted" id="repIncomeCount">0 deposits</small>
               </div>
             </div>
             <div class="col-6 col-md-3">
               <div class="kpi-card">
                 <div class="kpi-label">Total Expenditure (Withdrawals)</div>
-                <div class="kpi-value text-danger" id="repExpenditure">$0.00</div>
+                <div class="kpi-value text-danger" id="repExpenditure">₹0.00</div>
                 <small class="text-muted" id="repExpenditureCount">0 withdrawals</small>
               </div>
             </div>
             <div class="col-6 col-md-3">
               <div class="kpi-card">
                 <div class="kpi-label">Net Surplus / Deficit</div>
-                <div class="kpi-value" id="repNetFlow">$0.00</div>
+                <div class="kpi-value" id="repNetFlow">₹0.00</div>
                 <small class="text-muted" id="repRetentionRate">Retention: 0%</small>
               </div>
             </div>
@@ -1010,7 +1010,7 @@
               </div>
             </div>
             <div class="mb-2" id="custOpeningBalanceGroup">
-              <label class="form-label small fw-semibold">Opening Balance (USD)</label>
+              <label class="form-label small fw-semibold">Opening Balance (INR)</label>
               <input type="number" id="custOpeningBalance" class="form-control" min="0" step="0.01" value="1000.00" />
             </div>
           </div>
@@ -1064,7 +1064,7 @@
                 </select>
               </div>
               <div class="col-6">
-                <label class="form-label small fw-semibold">Amount (USD) *</label>
+                <label class="form-label small fw-semibold">Amount (INR) *</label>
                 <input type="number" id="editTxAmount" class="form-control" min="0.01" step="0.01" required />
               </div>
             </div>
@@ -1132,9 +1132,9 @@
     }
 
     function formatCurrency(val) {
-      return new Intl.NumberFormat("en-US", {
+      return new Intl.NumberFormat("en-IN", {
         style: "currency",
-        currency: "USD",
+        currency: "INR",
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(Number(val || 0));
@@ -1332,7 +1332,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } } },
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `₹${Number(v).toLocaleString("en-IN")}` } } },
           },
         });
 
@@ -1640,7 +1640,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } } },
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `₹${Number(v).toLocaleString("en-IN")}` } } },
           },
         });
 
@@ -1649,13 +1649,13 @@
           data: {
             labels: data.account_types.labels,
             datasets: [
-              { label: "Total Balance (USD)", data: data.account_types.balances, backgroundColor: "#0a2540", borderRadius: 6 },
+              { label: "Total Balance (INR)", data: data.account_types.balances, backgroundColor: "#0a2540", borderRadius: 6 },
             ],
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } } },
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => `₹${Number(v).toLocaleString("en-IN")}` } } },
           },
         });
 
@@ -1690,8 +1690,8 @@
         data: {
           labels: series.labels,
           datasets: [
-            { label: "Deposits (USD)", data: series.deposits, backgroundColor: "#1d4ed8", borderRadius: 5, yAxisID: "y" },
-            { label: "Withdrawals (USD)", data: series.withdrawals, backgroundColor: "#ef4444", borderRadius: 5, yAxisID: "y" },
+            { label: "Deposits (INR)", data: series.deposits, backgroundColor: "#1d4ed8", borderRadius: 5, yAxisID: "y" },
+            { label: "Withdrawals (INR)", data: series.withdrawals, backgroundColor: "#ef4444", borderRadius: 5, yAxisID: "y" },
             {
               type: "line",
               label: "Tx Count",
@@ -1707,7 +1707,7 @@
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            y: { type: "linear", position: "left", beginAtZero: true, ticks: { callback: (v) => `$${Number(v).toLocaleString()}` } },
+            y: { type: "linear", position: "left", beginAtZero: true, ticks: { callback: (v) => `₹${Number(v).toLocaleString("en-IN")}` } },
             y1: { type: "linear", position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 } },
           },
         },

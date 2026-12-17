@@ -127,10 +127,10 @@ def parse_amount(raw_amount: Any, allow_zero: bool = False) -> float:
         if amount < 0:
             raise ValidationError("Amount cannot be negative.")
     elif amount <= 0:
-        raise ValidationError("Amount must be greater than $0.00.")
+        raise ValidationError("Amount must be greater than ₹0.00.")
 
     if amount > 10_000_000:
-        raise ValidationError("Amount exceeds demonstration single-entry limit ($10,000,000).")
+        raise ValidationError("Amount exceeds demonstration single-entry limit (₹10,000,000).")
     return amount
 
 
@@ -754,7 +754,7 @@ class BankingDataStore:
                     cust = self.get_customer(customer_id)
                     raise ValidationError(
                         f"Insufficient balance for {cust['full_name']} ({cust['account_number']}). "
-                        f"Available: ${cust['balance']:,.2f}"
+                        f"Available: ₹{cust['balance']:,.2f}"
                     ) from exc
                 raise
 
@@ -766,7 +766,7 @@ class BankingDataStore:
             if new_bal < 0:
                 raise ValidationError(
                     f"Insufficient balance for {cust['full_name']} ({cust['account_number']}). "
-                    f"Available: ${float(cust.get('balance', 0)):,.2f}"
+                    f"Available: ₹{float(cust.get('balance', 0)):,.2f}"
                 )
             cust["balance"] = new_bal
             cust["updated_at"] = now
@@ -1349,7 +1349,7 @@ def api_reports_export():
     writer = csv.writer(output)
 
     if report["report_type"] == "income_expenditure":
-        writer.writerow(["Category", "Transactions", "Income / Deposits (USD)", "Expenditure / Withdrawals (USD)", "Net Flow (USD)"])
+        writer.writerow(["Category", "Transactions", "Income / Deposits (INR)", "Expenditure / Withdrawals (INR)", "Net Flow (INR)"])
         for row in report["breakdown"]:
             writer.writerow(
                 [
@@ -1370,8 +1370,8 @@ def api_reports_export():
                 "Account Number",
                 "Type",
                 "Category",
-                "Amount (USD)",
-                "Balance After (USD)",
+                "Amount (INR)",
+                "Balance After (INR)",
                 "Description",
             ]
         )
